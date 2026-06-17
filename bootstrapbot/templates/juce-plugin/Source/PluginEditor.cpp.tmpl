@@ -1,0 +1,27 @@
+#include "PluginEditor.h"
+
+$editor_class::$editor_class($processor_class& p)
+    : AudioProcessorEditor(&p), audioProcessor(p)
+{
+    titleLabel.setText("$display_name", juce::dontSendNotification);
+    titleLabel.setJustificationType(juce::Justification::centred);
+    titleLabel.setColour(juce::Label::textColourId, juce::Colours::white);
+    titleLabel.setFont(juce::Font(juce::FontOptions(24.0f, juce::Font::bold)));
+    addAndMakeVisible(titleLabel);
+
+    setSize(480, 320);
+}
+
+void $editor_class::paint(juce::Graphics& graphics)
+{
+    graphics.fillAll(juce::Colour(0xff15171a));
+
+    auto bounds = getLocalBounds().toFloat().reduced(24.0f);
+    graphics.setColour(juce::Colour(0xff2d8cff));
+    graphics.drawRoundedRectangle(bounds, 8.0f, 2.0f);
+}
+
+void $editor_class::resized()
+{
+    titleLabel.setBounds(getLocalBounds().reduced(24));
+}

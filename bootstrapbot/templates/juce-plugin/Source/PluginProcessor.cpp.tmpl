@@ -1,0 +1,129 @@
+#include "PluginProcessor.h"
+#include "PluginEditor.h"
+
+$processor_class::$processor_class()
+    : AudioProcessor(BusesProperties()
+#if ! JucePlugin_IsMidiEffect
+#if ! JucePlugin_IsSynth
+          .withInput("Input", juce::AudioChannelSet::stereo(), true)
+#endif
+          .withOutput("Output", juce::AudioChannelSet::stereo(), true)
+#endif
+      )
+{
+}
+
+void $processor_class::prepareToPlay(double sampleRate, int samplesPerBlock)
+{
+    juce::ignoreUnused(sampleRate, samplesPerBlock);
+}
+
+void $processor_class::releaseResources()
+{
+}
+
+bool $processor_class::isBusesLayoutSupported(const BusesLayout& layouts) const
+{
+#if JucePlugin_IsMidiEffect
+    juce::ignoreUnused(layouts);
+    return true;
+#else
+    if (layouts.getMainOutputChannelSet() != juce::AudioChannelSet::mono()
+        && layouts.getMainOutputChannelSet() != juce::AudioChannelSet::stereo())
+        return false;
+
+#if ! JucePlugin_IsSynth
+    if (layouts.getMainOutputChannelSet() != layouts.getMainInputChannelSet())
+        return false;
+#endif
+
+    return true;
+#endif
+}
+
+void $processor_class::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages)
+{
+    juce::ScopedNoDenormals noDenormals;
+    juce::ignoreUnused(midiMessages);
+
+    for (auto channel = getTotalNumInputChannels(); channel < getTotalNumOutputChannels(); ++channel)
+        buffer.clear(channel, 0, buffer.getNumSamples());
+}
+
+juce::AudioProcessorEditor* $processor_class::createEditor()
+{
+    return new $editor_class(*this);
+}
+
+bool $processor_class::hasEditor() const
+{
+    return true;
+}
+
+const juce::String $processor_class::getName() const
+{
+    return JucePlugin_Name;
+}
+
+bool $processor_class::acceptsMidi() const
+{
+    return JucePlugin_WantsMidiInput;
+}
+
+bool $processor_class::producesMidi() const
+{
+    return JucePlugin_ProducesMidiOutput;
+}
+
+bool $processor_class::isMidiEffect() const
+{
+    return JucePlugin_IsMidiEffect;
+}
+
+double $processor_class::getTailLengthSeconds() const
+{
+    return 0.0;
+}
+
+int $processor_class::getNumPrograms()
+{
+    return 1;
+}
+
+int $processor_class::getCurrentProgram()
+{
+    return 0;
+}
+
+void $processor_class::setCurrentProgram(int index)
+{
+    juce::ignoreUnused(index);
+}
+
+const juce::String $processor_class::getProgramName(int index)
+{
+    juce::ignoreUnused(index);
+    return {};
+}
+
+void $processor_class::changeProgramName(int index, const juce::String& newName)
+{
+    juce::ignoreUnused(index, newName);
+}
+
+void $processor_class::getStateInformation(juce::MemoryBlock& destData)
+{
+    // TODO: Serialize parameters/state here so presets and host automation state survive reloads.
+    juce::ignoreUnused(destData);
+}
+
+void $processor_class::setStateInformation(const void* data, int sizeInBytes)
+{
+    // TODO: Restore parameters/state written by getStateInformation().
+    juce::ignoreUnused(data, sizeInBytes);
+}
+
+juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
+{
+    return new $processor_class();
+}

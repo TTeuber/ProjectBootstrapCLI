@@ -1,0 +1,60 @@
+cmake_minimum_required(VERSION 3.22)
+
+project($cmake_project_name VERSION 0.1.0 LANGUAGES C CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+if(NOT DEFINED JUCE_DIR OR JUCE_DIR STREQUAL "")
+    message(FATAL_ERROR "JUCE_DIR is not set. Set the JUCE_DIR environment variable or pass -DJUCE_DIR=/path/to/JUCE.")
+endif()
+
+if(NOT EXISTS "$${JUCE_DIR}/CMakeLists.txt")
+    message(FATAL_ERROR "JUCE_DIR does not point to a JUCE checkout: $${JUCE_DIR}")
+endif()
+
+add_subdirectory("$${JUCE_DIR}" "$${CMAKE_BINARY_DIR}/_deps/JUCE")
+
+file(GLOB_RECURSE SOURCE_FILES CONFIGURE_DEPENDS
+    "$${CMAKE_CURRENT_SOURCE_DIR}/Source/*.cpp"
+    "$${CMAKE_CURRENT_SOURCE_DIR}/Source/*.h"
+)
+
+juce_add_plugin($cmake_project_name
+    COMPANY_NAME "$company"
+    BUNDLE_ID "$bundle_id"
+    PLUGIN_MANUFACTURER_CODE "$manufacturer_code"
+    PLUGIN_CODE "$plugin_code"
+    FORMATS $plugin_formats
+    PRODUCT_NAME "$display_name"
+    IS_SYNTH $is_synth
+    NEEDS_MIDI_INPUT $needs_midi_input
+    NEEDS_MIDI_OUTPUT FALSE
+    IS_MIDI_EFFECT FALSE
+    EDITOR_WANTS_KEYBOARD_FOCUS FALSE
+    COPY_PLUGIN_AFTER_BUILD FALSE
+)
+
+target_sources($cmake_project_name
+    PRIVATE
+        $${SOURCE_FILES}
+)
+
+target_compile_definitions($cmake_project_name
+    PUBLIC
+        JUCE_WEB_BROWSER=0
+        JUCE_USE_CURL=0
+        JUCE_VST3_CAN_REPLACE_VST2=0
+)
+
+target_link_libraries($cmake_project_name
+    PRIVATE
+        juce::juce_audio_processors
+        juce::juce_audio_utils
+        juce::juce_gui_basics
+    PUBLIC
+        juce::juce_recommended_config_flags
+        juce::juce_recommended_warning_flags
+        $<$<OR:$<CONFIG:Release>,$<CONFIG:RelWithDebInfo>>:juce::juce_recommended_lto_flags>
+)

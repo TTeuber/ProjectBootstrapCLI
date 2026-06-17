@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+target="${1:-all}"
+preset="${2:-debug}"
+
+case "$target" in
+  all)
+    cmake --preset "$preset"
+    cmake --build --preset "$preset"
+    ;;
+  AU|VST3|Standalone)
+    cmake --preset "$preset"
+    cmake --build --preset "$preset" --target "${cmake_project_name}_${target}"
+    ;;
+  *)
+    echo "Usage: ./build [all|AU|VST3|Standalone] [debug|release|relwithdebinfo]" >&2
+    exit 2
+    ;;
+esac

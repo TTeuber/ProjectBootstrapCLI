@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bootstrapbot"
+version = "0.1.0"
+description = "Personal project bootstrapper for CMake/JUCE and other project templates."
+readme = "README.md"
+requires-python = ">=3.11"
+authors = [
+  { name = "Tyler Teuber" }
+]
+dependencies = []
+
+[project.scripts]
+bb = "bootstrapbot.cli:main"
+
+[tool.setuptools]
+packages = ["bootstrapbot"]
+include-package-data = true
+
+[tool.setuptools.package-data]
+bootstrapbot = ["templates/**/*"]

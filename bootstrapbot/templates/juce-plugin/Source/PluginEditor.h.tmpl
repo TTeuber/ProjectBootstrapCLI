@@ -1,0 +1,20 @@
+#pragma once
+
+#include <juce_gui_basics/juce_gui_basics.h>
+#include "PluginProcessor.h"
+
+class $editor_class final : public juce::AudioProcessorEditor
+{
+public:
+    explicit $editor_class($processor_class&);
+    ~$editor_class() override = default;
+
+    void paint(juce::Graphics&) override;
+    void resized() override;
+
+private:
+    $processor_class& audioProcessor;
+    juce::Label titleLabel;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR($editor_class)
+};
