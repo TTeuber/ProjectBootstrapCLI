@@ -1,0 +1,76 @@
+cmake_minimum_required(VERSION 3.22)
+
+project($cmake_project_name VERSION 0.1.0 LANGUAGES C CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+if(NOT DEFINED TRACKTION_ENGINE_DIR OR TRACKTION_ENGINE_DIR STREQUAL "")
+    message(FATAL_ERROR "TRACKTION_ENGINE_DIR is not set. Set the TRACKTION_ENGINE_DIR environment variable or pass -DTRACKTION_ENGINE_DIR=/path/to/tracktion_engine.")
+endif()
+
+if(NOT DEFINED JUCE_DIR OR JUCE_DIR STREQUAL "")
+    message(FATAL_ERROR "JUCE_DIR is not set. Set the JUCE_DIR environment variable or pass -DJUCE_DIR=/path/to/JUCE.")
+endif()
+
+if(NOT EXISTS "$${TRACKTION_ENGINE_DIR}/CMakeLists.txt")
+    message(FATAL_ERROR "TRACKTION_ENGINE_DIR does not point to a Tracktion Engine checkout: $${TRACKTION_ENGINE_DIR}")
+endif()
+
+if(NOT EXISTS "$${JUCE_DIR}/CMakeLists.txt")
+    message(FATAL_ERROR "JUCE_DIR does not point to a JUCE checkout: $${JUCE_DIR}")
+endif()
+
+set(TE_ADD_EXAMPLES OFF CACHE BOOL "Do not build Tracktion Engine examples" FORCE)
+
+if(APPLE)
+    set(CMAKE_OSX_DEPLOYMENT_TARGET "10.13" CACHE STRING "Minimum macOS deployment target")
+endif()
+
+add_subdirectory("$${JUCE_DIR}" "$${CMAKE_BINARY_DIR}/_deps/JUCE")
+add_subdirectory("$${TRACKTION_ENGINE_DIR}" "$${CMAKE_BINARY_DIR}/_deps/tracktion_engine")
+
+juce_add_console_app($cmake_project_name
+    PRODUCT_NAME "$display_name"
+)
+
+file(GLOB_RECURSE SOURCE_FILES CONFIGURE_DEPENDS
+    "$${CMAKE_CURRENT_SOURCE_DIR}/Source/*.cpp"
+    "$${CMAKE_CURRENT_SOURCE_DIR}/Source/*.h"
+)
+
+target_sources($cmake_project_name
+    PRIVATE
+        $${SOURCE_FILES}
+)
+
+target_compile_definitions($cmake_project_name
+    PRIVATE
+        JUCE_MODAL_LOOPS_PERMITTED=1
+        JUCE_PLUGINHOST_AU=1
+        JUCE_PLUGINHOST_VST3=1
+        JUCE_USE_CURL=0
+        JUCE_WEB_BROWSER=0
+        JUCE_STRICT_REFCOUNTEDPOINTER=1
+        TRACKTION_LOG_DEVICES=0
+        TRACKTION_ENABLE_TIMESTRETCH_SOUNDTOUCH=1
+)
+
+target_link_libraries($cmake_project_name
+    PRIVATE
+        tracktion::tracktion_core
+        tracktion::tracktion_engine
+        tracktion::tracktion_graph
+        juce::juce_audio_devices
+        juce::juce_audio_processors
+        juce::juce_audio_utils
+        juce::juce_events
+        juce::juce_recommended_config_flags
+        juce::juce_recommended_warning_flags
+        $<$<OR:$<CONFIG:Release>,$<CONFIG:RelWithDebInfo>>:juce::juce_recommended_lto_flags>
+)
+
+if(APPLE)
+    target_compile_options($cmake_project_name PRIVATE "-fno-aligned-allocation")
+endif()

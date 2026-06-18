@@ -1,0 +1,21 @@
+#include <iostream>
+
+#include <juce_core/juce_core.h>
+#include <juce_events/juce_events.h>
+#include <tracktion_engine/tracktion_engine.h>
+
+int main(int argc, char* argv[])
+{
+    juce::ignoreUnused(argc, argv);
+    juce::ScopedJuceInitialiser_GUI juceInitialiser;
+
+    {
+        tracktion::Engine engine { "$display_name" };
+
+        std::cout << "$display_name\n";
+        std::cout << "Tracktion Engine " << tracktion::Engine::getVersion().toStdString() << "\n";
+        std::cout << "Active engines: " << tracktion::Engine::getEngines().size() << "\n";
+    }
+
+    return 0;
+}

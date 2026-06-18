@@ -20,6 +20,7 @@ DEFAULT_PROJECTS_DIR = Path.home() / "Projects"
 DEFAULT_AUDIO_DEPS_DIR = Path.home() / "Developer" / "AudioDeps"
 TEMPLATE_EXTENSION = ".tmpl"
 DEFAULT_PLUGIN_FORMATS = ["VST3", "AU", "Standalone"]
+SUPPORTED_TEMPLATES = ["juce-plugin", "tracktion-sandbox"]
 
 
 @dataclass(frozen=True)
@@ -67,7 +68,7 @@ def build_parser() -> argparse.ArgumentParser:
     subparsers = parser.add_subparsers(dest="command")
 
     new_parser = subparsers.add_parser("new", help="create a new project")
-    new_parser.add_argument("template", choices=["juce-plugin"])
+    new_parser.add_argument("template", choices=SUPPORTED_TEMPLATES)
     new_parser.add_argument("name")
     new_parser.add_argument(
         "--output-dir",
@@ -106,6 +107,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     doctor_parser = subparsers.add_parser("doctor", help="check local tooling and shared dependencies")
     doctor_parser.add_argument("--juce-dir", type=Path, help="path to a shared JUCE checkout")
+    doctor_parser.add_argument("--tracktion-engine-dir", type=Path, help="path to a shared Tracktion Engine checkout")
 
     return parser
 
@@ -135,7 +137,10 @@ def handle_new(args: argparse.Namespace) -> int:
     print("Next steps:")
     print(f"  cd {options.output_dir}")
     print("  ./build")
-    print("  ./run Standalone")
+    if options.template == "juce-plugin":
+        print("  ./run Standalone")
+    else:
+        print("  ./run")
     return 0
 
 
@@ -156,12 +161,19 @@ def handle_doctor(args: argparse.Namespace) -> int:
     config = default_config()
     config.update(load_config())
     juce_dir = expand_path(args.juce_dir or config["juce_dir"])
+    tracktion_engine_dir = expand_path(args.tracktion_engine_dir or config["tracktion_engine_dir"])
 
     checks = [
         check_executable("cmake", required=True),
         check_executable("ninja", required=True),
         check_executable("git", required=False),
         check_path("JUCE_DIR", juce_dir, juce_dir / "CMakeLists.txt", required=True),
+        check_path(
+            "TRACKTION_ENGINE_DIR",
+            tracktion_engine_dir,
+            tracktion_engine_dir / "CMakeLists.txt",
+            required=True,
+        ),
     ]
 
     for check in checks:
@@ -187,6 +199,7 @@ def default_config() -> dict[str, Any]:
         "company": "Your Company",
         "bundle_prefix": "com.example",
         "juce_dir": DEFAULT_AUDIO_DEPS_DIR / "JUCE",
+        "tracktion_engine_dir": DEFAULT_AUDIO_DEPS_DIR / "tracktion_engine",
         "manufacturer_code": "Ycmp",
         "plugin_type": "effect",
         "plugin_formats": DEFAULT_PLUGIN_FORMATS,
@@ -202,7 +215,7 @@ def load_config() -> dict[str, Any]:
     except tomllib.TOMLDecodeError as exc:
         raise BootstrapError(f"could not parse {CONFIG_PATH}: {exc}") from exc
 
-    path_keys = {"projects_dir", "audio_deps_dir", "juce_dir"}
+    path_keys = {"projects_dir", "audio_deps_dir", "juce_dir", "tracktion_engine_dir"}
     for key in path_keys.intersection(data):
         data[key] = expand_path(data[key])
     return data
@@ -256,12 +269,14 @@ def resolve_output_dir(args: argparse.Namespace, config: dict[str, Any]) -> Path
 
 
 def validate_new_project_options(options: NewProjectOptions) -> None:
-    if options.template != "juce-plugin":
+    if options.template not in SUPPORTED_TEMPLATES:
         raise BootstrapError(f"unsupported template: {options.template}")
     if not is_safe_project_name(options.name):
         raise BootstrapError("project name must contain letters, numbers, spaces, underscores, or hyphens")
     if options.output_dir.exists() and any(options.output_dir.iterdir()) and not options.force:
         raise BootstrapError(f"{options.output_dir} already exists and is not empty")
+    if options.template != "juce-plugin":
+        return
     if len(options.manufacturer_code) != 4 or not options.manufacturer_code.isascii():
         raise BootstrapError("manufacturer code must be exactly four ASCII characters")
     if options.plugin_kind not in {"effect", "instrument"}:

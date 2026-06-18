@@ -145,6 +145,51 @@ class CliTests(unittest.TestCase):
             self.assertIn('cmake --build --preset "$preset" --target "MyDelay_${target}"', build_script)
             self.assertIn('open "cmake-build/${build_dir}/MyDelay_artefacts/${config_name}/Standalone/My Delay.app"', run_script)
 
+    def test_generates_tracktion_sandbox_project(self):
+        with tempfile.TemporaryDirectory() as directory:
+            result, stdout, stderr = self.run_cli_in_dir([
+                "new",
+                "tracktion-sandbox",
+                "Clip Render Test",
+                "--no-git",
+            ], directory)
+
+            project_dir = Path(directory) / "Clip-Render-Test"
+            self.assertEqual(result, 0)
+            self.assertIn("Created tracktion-sandbox project", stdout)
+            self.assertEqual(stderr, "")
+            self.assertTrue((project_dir / "CMakeLists.txt").exists())
+            self.assertTrue((project_dir / "CMakePresets.json").exists())
+            self.assertTrue((project_dir / "Source" / "Main.cpp").exists())
+            self.assertTrue((project_dir / "build").exists())
+            self.assertTrue((project_dir / "run").exists())
+
+            self.assertTrue((project_dir / "build").stat().st_mode & stat.S_IXUSR)
+            self.assertTrue((project_dir / "run").stat().st_mode & stat.S_IXUSR)
+
+            cmake = (project_dir / "CMakeLists.txt").read_text()
+            self.assertIn("project(ClipRenderTest VERSION 0.1.0 LANGUAGES C CXX)", cmake)
+            self.assertIn("TRACKTION_ENGINE_DIR is not set", cmake)
+            self.assertIn("JUCE_DIR is not set", cmake)
+            self.assertIn("set(TE_ADD_EXAMPLES OFF", cmake)
+            self.assertIn('add_subdirectory("${JUCE_DIR}"', cmake)
+            self.assertIn("tracktion::tracktion_engine", cmake)
+            self.assertIn("juce::juce_events", cmake)
+
+            presets = (project_dir / "CMakePresets.json").read_text()
+            self.assertIn('"JUCE_DIR": "$env{JUCE_DIR}"', presets)
+            self.assertIn('"TRACKTION_ENGINE_DIR": "$env{TRACKTION_ENGINE_DIR}"', presets)
+            self.assertIn('"binaryDir": "${sourceDir}/cmake-build/debug"', presets)
+
+            main_cpp = (project_dir / "Source" / "Main.cpp").read_text()
+            self.assertIn("juce::ScopedJuceInitialiser_GUI", main_cpp)
+            self.assertIn('tracktion::Engine engine { "Clip Render Test" };', main_cpp)
+
+            readme = (project_dir / "README.md").read_text()
+            self.assertIn("export JUCE_DIR=", readme)
+            self.assertIn("export TRACKTION_ENGINE_DIR=", readme)
+            self.assertIn("./run", readme)
+
     def test_default_dir_uses_configured_projects_dir(self):
         with tempfile.TemporaryDirectory() as projects_dir:
             config = {
@@ -170,18 +215,24 @@ class CliTests(unittest.TestCase):
     def test_doctor_accepts_valid_juce_path(self):
         with tempfile.TemporaryDirectory() as directory:
             juce_dir = Path(directory) / "JUCE"
+            tracktion_engine_dir = Path(directory) / "tracktion_engine"
             juce_dir.mkdir()
+            tracktion_engine_dir.mkdir()
             (juce_dir / "CMakeLists.txt").write_text("cmake_minimum_required(VERSION 3.22)\n")
+            (tracktion_engine_dir / "CMakeLists.txt").write_text("cmake_minimum_required(VERSION 3.22)\n")
 
             with patch("bootstrapbot.cli.shutil.which", return_value="/usr/local/bin/tool"):
                 result, stdout, stderr = self.run_cli([
                     "doctor",
                     "--juce-dir",
                     str(juce_dir),
+                    "--tracktion-engine-dir",
+                    str(tracktion_engine_dir),
                 ])
 
         self.assertEqual(result, 0)
         self.assertIn("[ok] JUCE_DIR", stdout)
+        self.assertIn("[ok] TRACKTION_ENGINE_DIR", stdout)
         self.assertEqual(stderr, "")
 
 

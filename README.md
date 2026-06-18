@@ -11,6 +11,7 @@ Run from this repository:
 ```bash
 uv run bb new juce-plugin MyDelay --dry-run
 uv run bb new juce-plugin MyDelay
+uv run bb new tracktion-sandbox ClipRenderTest
 uv run bb new juce-plugin .
 ```
 
@@ -41,6 +42,7 @@ author = "Tyler Teuber"
 company = "Your Company"
 bundle_prefix = "com.yourcompany"
 juce_dir = "/Users/tylerteuber/Developer/AudioDeps/JUCE"
+tracktion_engine_dir = "/Users/tylerteuber/Developer/AudioDeps/tracktion_engine"
 manufacturer_code = "Ycmp"
 ```
 
@@ -52,7 +54,8 @@ Check your local setup:
 uv run bb doctor
 ```
 
-The doctor checks for CMake, Ninja, git, and the configured shared JUCE checkout.
+The doctor checks for CMake, Ninja, git, and the configured shared audio
+dependency checkouts.
 
 ## JUCE plugin template
 
@@ -73,3 +76,21 @@ Available presets:
 - `debug`
 - `release`
 - `relwithdebinfo`
+
+## Tracktion sandbox template
+
+The template name is `tracktion-sandbox`.
+
+Generated Tracktion projects read this environment variable:
+
+```bash
+export JUCE_DIR="/Users/tylerteuber/Developer/AudioDeps/JUCE"
+export TRACKTION_ENGINE_DIR="/Users/tylerteuber/Developer/AudioDeps/tracktion_engine"
+```
+
+The generated project uses:
+
+```bash
+./build
+./run
+```

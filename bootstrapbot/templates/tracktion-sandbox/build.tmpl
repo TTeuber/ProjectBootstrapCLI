@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+preset="${1:-debug}"
+
+case "$preset" in
+  debug|release|relwithdebinfo)
+    cmake --preset "$preset"
+    cmake --build --preset "$preset" --target "$cmake_project_name"
+    ;;
+  *)
+    echo "Usage: ./build [debug|release|relwithdebinfo]" >&2
+    exit 2
+    ;;
+esac

@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+preset="${1:-debug}"
+
+case "$preset" in
+  debug)
+    build_dir="debug"
+    config_name="Debug"
+    ;;
+  release)
+    build_dir="release"
+    config_name="Release"
+    ;;
+  relwithdebinfo)
+    build_dir="relwithdebinfo"
+    config_name="RelWithDebInfo"
+    ;;
+  *)
+    echo "Usage: ./run [debug|release|relwithdebinfo]" >&2
+    exit 2
+    ;;
+esac
+
+./build "$preset"
+
+executable="cmake-build/${build_dir}/${cmake_project_name}_artefacts/${config_name}/$cmake_project_name"
+if [[ ! -x "$executable" ]]; then
+  executable="cmake-build/${build_dir}/$cmake_project_name"
+fi
+
+"$executable"

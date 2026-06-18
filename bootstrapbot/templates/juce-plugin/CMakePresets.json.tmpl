@@ -10,7 +10,7 @@
       "name": "debug",
       "displayName": "Debug",
       "generator": "Ninja",
-      "binaryDir": "$${sourceDir}/cmake-build/debug",
+      "binaryDir": "$${sourceDir}/cmake-build-debug/debug",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
         "JUCE_DIR": "$$env{JUCE_DIR}"
@@ -20,7 +20,7 @@
       "name": "release",
       "displayName": "Release",
       "generator": "Ninja",
-      "binaryDir": "$${sourceDir}/cmake-build/release",
+      "binaryDir": "$${sourceDir}/cmake-build-release/release",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
         "JUCE_DIR": "$$env{JUCE_DIR}"
@@ -30,7 +30,7 @@
       "name": "relwithdebinfo",
       "displayName": "Release With Debug Info",
       "generator": "Ninja",
-      "binaryDir": "$${sourceDir}/cmake-build/relwithdebinfo",
+      "binaryDir": "$${sourceDir}/cmake-build-relwithdebinfo/relwithdebinfo",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "RelWithDebInfo",
         "JUCE_DIR": "$$env{JUCE_DIR}"
