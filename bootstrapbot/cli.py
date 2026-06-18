@@ -19,7 +19,6 @@ CONFIG_PATH = Path.home() / ".config" / "bootstrapbot" / "config.toml"
 DEFAULT_PROJECTS_DIR = Path.home() / "Projects"
 DEFAULT_AUDIO_DEPS_DIR = Path.home() / "Developer" / "AudioDeps"
 TEMPLATE_EXTENSION = ".tmpl"
-DEFAULT_PLUGIN_FORMATS = ["VST3", "AU", "Standalone"]
 SUPPORTED_TEMPLATES = ["juce-plugin", "tracktion-sandbox"]
 
 
@@ -202,7 +201,7 @@ def default_config() -> dict[str, Any]:
         "tracktion_engine_dir": DEFAULT_AUDIO_DEPS_DIR / "tracktion_engine",
         "manufacturer_code": "Ycmp",
         "plugin_type": "effect",
-        "plugin_formats": DEFAULT_PLUGIN_FORMATS,
+        "plugin_formats": default_plugin_formats(),
     }
 
 
@@ -292,6 +291,9 @@ def build_context(options: NewProjectOptions) -> dict[str, str]:
     plugin_code = make_four_char_code(identifiers["pascal_name"])
     formats = " ".join(options.plugin_formats)
     bundle_id = f"{options.bundle_prefix}.{identifiers['slug']}".lower()
+    plugin_format_build_commands = "\n".join(f"./build {plugin_format}" for plugin_format in options.plugin_formats)
+    plugin_format_case_pattern = "|".join(options.plugin_formats)
+    plugin_format_usage = "|".join(["all", *options.plugin_formats])
 
     return {
         **identifiers,
@@ -302,6 +304,9 @@ def build_context(options: NewProjectOptions) -> dict[str, str]:
         "manufacturer_code": options.manufacturer_code,
         "plugin_code": plugin_code,
         "plugin_formats": formats,
+        "plugin_format_build_commands": plugin_format_build_commands,
+        "plugin_format_case_pattern": plugin_format_case_pattern,
+        "plugin_format_usage": plugin_format_usage,
         "juce_dir": str(options.juce_dir),
         "is_synth": cmake_bool(is_instrument),
         "needs_midi_input": cmake_bool(is_instrument),
@@ -396,7 +401,14 @@ def expand_path(value: str | Path) -> Path:
 
 def parse_plugin_formats(raw: str) -> list[str]:
     formats = [item.strip() for item in raw.split(",") if item.strip()]
-    return formats or DEFAULT_PLUGIN_FORMATS
+    return formats or default_plugin_formats()
+
+
+def default_plugin_formats() -> list[str]:
+    formats = ["VST3", "Standalone"]
+    if sys.platform == "darwin":
+        formats.insert(1, "AU")
+    return formats
 
 
 def sanitize_project_dir_name(name: str) -> str:

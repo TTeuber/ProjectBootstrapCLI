@@ -37,12 +37,12 @@ BootstrapBot looks for config at:
 Example:
 
 ```toml
-projects_dir = "/Users/tylerteuber/Projects"
+projects_dir = "~/Projects"
 author = "Tyler Teuber"
 company = "Your Company"
 bundle_prefix = "com.yourcompany"
-juce_dir = "/Users/tylerteuber/Developer/AudioDeps/JUCE"
-tracktion_engine_dir = "/Users/tylerteuber/Developer/AudioDeps/tracktion_engine"
+juce_dir = "~/Developer/AudioDeps/JUCE"
+tracktion_engine_dir = "~/Developer/AudioDeps/tracktion_engine"
 manufacturer_code = "Ycmp"
 ```
 
@@ -56,6 +56,9 @@ uv run bb doctor
 
 The doctor checks for CMake, Ninja, git, and the configured shared audio
 dependency checkouts.
+
+The config accepts `~`, so the same config shape works on macOS, Linux, and a
+Raspberry Pi with a different home directory.
 
 ## JUCE plugin template
 
@@ -71,6 +74,10 @@ Generated projects read `JUCE_DIR` from the environment, so one shared JUCE
 checkout can be used across experiments without vendoring JUCE into each
 project.
 
+On macOS, new JUCE plugins default to `VST3`, `AU`, and `Standalone`. On Linux,
+including Raspberry Pi OS, new plugins default to `VST3` and `Standalone`
+because `AU` is macOS-only.
+
 Available presets:
 
 - `debug`
@@ -84,8 +91,8 @@ The template name is `tracktion-sandbox`.
 Generated Tracktion projects read this environment variable:
 
 ```bash
-export JUCE_DIR="/Users/tylerteuber/Developer/AudioDeps/JUCE"
-export TRACKTION_ENGINE_DIR="/Users/tylerteuber/Developer/AudioDeps/tracktion_engine"
+export JUCE_DIR="$HOME/Developer/AudioDeps/JUCE"
+export TRACKTION_ENGINE_DIR="$HOME/Developer/AudioDeps/tracktion_engine"
 ```
 
 The generated project uses:

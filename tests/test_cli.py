@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from bootstrapbot.cli import main
+from bootstrapbot.cli import default_config, main
 
 
 class CliTests(unittest.TestCase):
@@ -91,6 +91,8 @@ class CliTests(unittest.TestCase):
                 "Acme Audio",
                 "--bundle-prefix",
                 "com.acme",
+                "--formats",
+                "VST3,AU,Standalone",
                 "--no-git",
             ], directory)
 
@@ -128,7 +130,7 @@ class CliTests(unittest.TestCase):
             self.assertIn('"relwithdebinfo"', public_presets)
             self.assertIn('"buildPresets"', public_presets)
             self.assertIn('"JUCE_DIR": "$env{JUCE_DIR}"', public_presets)
-            self.assertIn('"binaryDir": "${sourceDir}/cmake-build/debug"', public_presets)
+            self.assertIn('"binaryDir": "${sourceDir}/cmake-build-debug/debug"', public_presets)
 
             processor = (project_dir / "Source" / "PluginProcessor.cpp").read_text()
             self.assertIn("TODO: Serialize parameters/state", processor)
@@ -143,7 +145,10 @@ class CliTests(unittest.TestCase):
             build_script = (project_dir / "build").read_text()
             run_script = (project_dir / "run").read_text()
             self.assertIn('cmake --build --preset "$preset" --target "MyDelay_${target}"', build_script)
-            self.assertIn('open "cmake-build/${build_dir}/MyDelay_artefacts/${config_name}/Standalone/My Delay.app"', run_script)
+            self.assertIn("Usage: ./build [all|VST3|AU|Standalone]", build_script)
+            self.assertIn('debug)\n    build_dir="cmake-build-debug/debug"', run_script)
+            self.assertIn('standalone_dir="${build_dir}/MyDelay_artefacts/${config_name}/Standalone"', run_script)
+            self.assertIn('open "$mac_app"', run_script)
 
     def test_generates_tracktion_sandbox_project(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -179,16 +184,19 @@ class CliTests(unittest.TestCase):
             presets = (project_dir / "CMakePresets.json").read_text()
             self.assertIn('"JUCE_DIR": "$env{JUCE_DIR}"', presets)
             self.assertIn('"TRACKTION_ENGINE_DIR": "$env{TRACKTION_ENGINE_DIR}"', presets)
-            self.assertIn('"binaryDir": "${sourceDir}/cmake-build/debug"', presets)
+            self.assertIn('"binaryDir": "${sourceDir}/cmake-build-debug/debug"', presets)
 
             main_cpp = (project_dir / "Source" / "Main.cpp").read_text()
             self.assertIn("juce::ScopedJuceInitialiser_GUI", main_cpp)
             self.assertIn('tracktion::Engine engine { "Clip Render Test" };', main_cpp)
 
             readme = (project_dir / "README.md").read_text()
-            self.assertIn("export JUCE_DIR=", readme)
-            self.assertIn("export TRACKTION_ENGINE_DIR=", readme)
+            self.assertIn('export JUCE_DIR="$HOME/Developer/AudioDeps/JUCE"', readme)
+            self.assertIn('export TRACKTION_ENGINE_DIR="$HOME/Developer/AudioDeps/tracktion_engine"', readme)
             self.assertIn("./run", readme)
+
+            run_script = (project_dir / "run").read_text()
+            self.assertIn('debug)\n    build_dir="cmake-build-debug/debug"', run_script)
 
     def test_default_dir_uses_configured_projects_dir(self):
         with tempfile.TemporaryDirectory() as projects_dir:
@@ -212,6 +220,39 @@ class CliTests(unittest.TestCase):
             self.assertEqual(stderr, "")
             self.assertTrue((project_dir / "CMakeLists.txt").exists())
 
+    def test_default_plugin_formats_are_platform_specific(self):
+        with patch("bootstrapbot.cli.sys.platform", "darwin"):
+            self.assertEqual(default_config()["plugin_formats"], ["VST3", "AU", "Standalone"])
+
+        with patch("bootstrapbot.cli.sys.platform", "linux"):
+            self.assertEqual(default_config()["plugin_formats"], ["VST3", "Standalone"])
+
+    def test_linux_default_juce_plugin_omits_au(self):
+        with tempfile.TemporaryDirectory() as directory:
+            with patch("bootstrapbot.cli.sys.platform", "linux"):
+                result, stdout, stderr = self.run_cli_in_dir([
+                    "new",
+                    "juce-plugin",
+                    "Linux Plugin",
+                    "--juce-dir",
+                    "/tmp/JUCE",
+                    "--no-git",
+                ], directory)
+
+            project_dir = Path(directory) / "Linux-Plugin"
+            readme = (project_dir / "README.md").read_text()
+            build_script = (project_dir / "build").read_text()
+
+        self.assertEqual(result, 0)
+        self.assertIn("Created juce-plugin project", stdout)
+        self.assertEqual(stderr, "")
+        self.assertIn("./build VST3", readme)
+        self.assertIn("./build Standalone", readme)
+        self.assertNotIn("./build AU", readme)
+        self.assertIn("VST3|Standalone)", build_script)
+        self.assertNotIn("AU|VST3|Standalone)", build_script)
+        self.assertIn("Usage: ./build [all|VST3|Standalone]", build_script)
+
     def test_doctor_accepts_valid_juce_path(self):
         with tempfile.TemporaryDirectory() as directory:
             juce_dir = Path(directory) / "JUCE"
@@ -221,7 +262,7 @@ class CliTests(unittest.TestCase):
             (juce_dir / "CMakeLists.txt").write_text("cmake_minimum_required(VERSION 3.22)\n")
             (tracktion_engine_dir / "CMakeLists.txt").write_text("cmake_minimum_required(VERSION 3.22)\n")
 
-            with patch("bootstrapbot.cli.shutil.which", return_value="/usr/local/bin/tool"):
+            with patch("bootstrapbot.cli.shutil.which", return_value="mock-tool"):
                 result, stdout, stderr = self.run_cli([
                     "doctor",
                     "--juce-dir",

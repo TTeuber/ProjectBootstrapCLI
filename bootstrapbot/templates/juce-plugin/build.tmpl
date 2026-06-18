@@ -9,12 +9,12 @@ case "$target" in
     cmake --preset "$preset"
     cmake --build --preset "$preset"
     ;;
-  AU|VST3|Standalone)
+  $plugin_format_case_pattern)
     cmake --preset "$preset"
     cmake --build --preset "$preset" --target "${cmake_project_name}_${target}"
     ;;
   *)
-    echo "Usage: ./build [all|AU|VST3|Standalone] [debug|release|relwithdebinfo]" >&2
+    echo "Usage: ./build [$plugin_format_usage] [debug|release|relwithdebinfo]" >&2
     exit 2
     ;;
 esac
